@@ -1,3 +1,5 @@
+import sys
+
 def append(display, num):
     if display == "0":
         return num
@@ -55,8 +57,7 @@ def apply_instruction(interpreted_instructions, index, display):
     else:
         return append(display, interpreted_instructions[index][1])
 
-def find_reachable_values(instructions):
-    interpreted_instructions = interpret_instructions(instructions)
+def find_reachable_values(interpreted_instructions):
     values1 = []
     for i in range(len(interpreted_instructions)):
         display = "0"
@@ -83,10 +84,27 @@ def sum_reachable_values(values):
     return sum([int(v) for v in values])
 
 
+def find_recursive_values(interpreted_instructions, display):
+    for i in range(len(interpreted_instructions)):
+        new_display = apply_instruction(interpreted_instructions, i, display)
+        if new_display not in encountered_values and len(new_display) <= 4:
+            encountered_values.append(new_display)
+            find_recursive_values(interpreted_instructions, new_display)
+
+
 if __name__ == "__main__":
+    # default limit is insufficient for part 2 recursion
+    sys.setrecursionlimit(5000)
     with open("input.txt", "r") as f:
         input_data = [line.strip() for line in f]
     instructions = input_data[0].split(" ")
-    values = find_reachable_values(instructions)
-    total = sum_reachable_values(values)
+    interpreted_instructions = interpret_instructions(instructions)
+    reachable_values = find_reachable_values(interpreted_instructions)
+    total = sum_reachable_values(reachable_values)
     print("Part 1:", total)
+    
+    # would be nice to only mutate what I'm passing into the recursive func
+    encountered_values = ["0"]
+    find_recursive_values(interpreted_instructions, "0")
+    total2 = sum_reachable_values(encountered_values)
+    print("Part 2:", total2)
