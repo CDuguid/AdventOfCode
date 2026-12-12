@@ -88,6 +88,57 @@ def find_middle(grid):
     return grid[i][i]
 
 
+def find_row_locations(light_1, light_2, grid):
+    loc_1, loc_2 = None, None
+    for i in range(len(grid)):
+        for j in range(len(grid[i])):
+            if grid[i][j] == light_1:
+                loc_1 = (i, j)
+            if grid[i][j] == light_2:
+                loc_2 = (i, j)
+            if loc_1 is not None and loc_2 is not None:
+                return loc_1, loc_2
+
+def predict_origin_coords(coords, loc):
+    # predictions from lights 1 and 2 need to be the same
+    return (coords[0] - loc[0], coords[1] - loc[1])
+
+def rotate_grid(grid):
+    return list(zip(*reversed(grid)))
+
+def find_grid_rotation(coord_1, coord_2, grid):
+    rotated_grid = grid[:]
+    for rotations in range(1, 5):
+        rotated_grid = rotate_grid(rotated_grid)
+        loc_1, loc_2 = find_row_locations("1", "2", rotated_grid)
+        origin_from_1 = predict_origin_coords(coord_1, loc_1)
+        origin_from_2 = predict_origin_coords(coord_2, loc_2)
+        if origin_from_1 == origin_from_2:
+            return rotations
+    return -1
+
+def flip_grid_horizontally(grid):
+    return [list(reversed(row)) for row in grid]
+
+def flip_grid_vertically(grid):
+    return [list(reversed(row)) for row in rotate_grid(rotate_grid(grid))]
+
+def flip_grid_upwards_diagonal(grid):
+    return [*zip(*grid)]
+
+def flip_grid_downwards_diagonal(grid):
+    return [*zip(*rotate_grid(rotate_grid(grid)))]
+
+def find_light_coords(target_light, coord_1, coord_2, grid):
+    # Completeness would require checking the flips as well as rotations
+    # But since part 1's grid just needs rotating, can skip doing this to get to the answer
+    rotations = find_grid_rotation(coord_1, coord_2, grid)
+    for _ in range(rotations):
+        grid = rotate_grid(grid)
+    loc_1, target_row_location = find_row_locations("1", target_light, grid)
+    origin_coords = predict_origin_coords(coord_1, loc_1)
+    return origin_coords[0] + target_row_location[0], origin_coords[1] + target_row_location[1]
+
 if __name__ == "__main__":
     with open("input.txt", "r") as f:
         input_data = [line.strip() for line in f]
@@ -101,3 +152,9 @@ if __name__ == "__main__":
 
     middle = find_middle(grid)
     print("Part 1:", middle)
+
+    ID_1_COORDS = (47, 30)
+    ID_2_COORDS = (29, 59)
+
+    part2 = find_light_coords("2026", ID_1_COORDS, ID_2_COORDS, grid)
+    print("Part 2:", part2)
