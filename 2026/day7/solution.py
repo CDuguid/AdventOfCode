@@ -1,3 +1,5 @@
+from z3 import *
+
 def create_location_tracker(input_data):
     tracker = {}
     for line in input_data:
@@ -18,7 +20,6 @@ def find_shovel(input_data):
             coords_1 = find_point(input_data, tracker, point_1)
             coords_2 = find_point(input_data, tracker, point_2)
             return determine_halfway(coords_1, coords_2)
-
 
 def find_point(input_data, tracker, point):
     if point in tracker:
@@ -58,9 +59,46 @@ def determine_halfway(coords_1, coords_2):
     return ",".join([x, y])
 
 
+# stuffing all the equations into the z3 constraint solver isn't the most inventive approach,
+# though it easily solves part 1 as well (and is a cool tool)
+# would be nicer to write a method to solve the relevant equations directly
+# perhaps after; I'm sick of this problem for now
 
+def add_equations(input_data, solver, index):
+    # the values are all integers, but using Int was getting the wrong results
+    # possibly to do with the input having irrelevant noise in it
+    for line in input_data:
+        words = line.split(" ")
 
+        if words[2] == "at":
+            a = Real(f"{words[0]}")
+            y = int(words[-1].split(",")[index])
+            solver.add(a == y)
+        
+        if words[-2] == "from":
+            a = Real(f"{words[0]}")
+            b = Real(f"{words[-1]}")
+            diff = int(words[2].split(",")[index])
+            solver.add(a == b + diff)
+        
+        if words[2] == "between":
+            a = Real(f"{words[0]}")
+            b = Real(f"{words[3]}")
+            c = Real(f"{words[5]}")
+            solver.add(a == (b + c) / 2)
 
+    return solver
+
+def solve_for_point(input_data, point):
+    x_solver = Solver()
+    y_solver = Solver()
+
+    x_solver = add_equations(input_data, x_solver, 0)
+    y_solver = add_equations(input_data, y_solver, 1)
+    X = Real("X")
+    x_solver.check()
+    y_solver.check()
+    return f"{x_solver.model().eval(X)},{y_solver.model().eval(X)}"
 
 
 
@@ -71,4 +109,6 @@ if __name__ == "__main__":
     tracker = create_location_tracker(input_data)
     shovel = find_shovel(input_data)
     print("Part 1:", shovel)
-    
+
+    x = solve_for_point(input_data, "X")
+    print("Part 2:", x)
